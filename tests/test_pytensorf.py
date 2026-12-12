@@ -80,11 +80,10 @@ def test_series_as_tensor_variable(library: str, np_array: np.ndarray) -> None:
     np.testing.assert_array_equal(pt.as_tensor_variable(series).eval(), np_array)
 
 
-def test_lazyframe_as_tensor_variable() -> None:
+def test_lazyframe_as_tensor_variable_raises() -> None:
     pl = pytest.importorskip("polars")
-    np_array = np.array([[1.0, 2.0], [3.0, 4.0]])
-    lazy = pl.DataFrame(np_array).lazy()
-    np.testing.assert_array_equal(pt.as_tensor_variable(lazy).eval(), np_array)
+    with pytest.raises(TypeError, match="collect"):
+        pt.as_tensor_variable(pl.DataFrame({"a": [1.0, 2.0]}).lazy())
 
 
 def test_pd_as_tensor_variable_multiindex() -> None:

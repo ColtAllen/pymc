@@ -90,7 +90,7 @@ def _narwhals_to_numpy(data) -> tuple[np.ndarray, np.ndarray] | None:
     """Convert any narwhals-supported DataFrame or Series to ``(values, null_mask)``.
 
     Returns ``None`` when ``data`` is not a dataframe-like object narwhals recognizes.
-    LazyFrames are collected. NaN entries in float columns count as missing, matching
+    Lazy frames are rejected. NaN entries in float columns count as missing, matching
     how pandas treats them. The mask is derived from the narwhals object rather than the
     numpy output because backends such as polars widen integer columns with nulls to
     float NaN on ``to_numpy()``.
@@ -99,7 +99,12 @@ def _narwhals_to_numpy(data) -> tuple[np.ndarray, np.ndarray] | None:
     if nw_data is data:
         return None
     if isinstance(nw_data, nw.LazyFrame):
-        nw_data = nw_data.collect()
+        # Collecting implicitly would re-run the query on every call, and row order can
+        # differ between runs (e.g. after group_by), silently misaligning variables.
+        raise TypeError(
+            f"PyMC does not accept lazy frames (got {type(data).__name__}). "
+            "Call `.collect()` once and pass the resulting DataFrame instead."
+        )
     if isinstance(nw_data, nw.Series):
         nulls = nw_data.fill_nan(None) if nw_data.dtype.is_float() else nw_data
         mask = nulls.is_null().to_numpy()

@@ -466,12 +466,18 @@ class TestData:
         np.testing.assert_array_equal(x.get_value(), expected)
         assert pmodel.coords == {}
 
-    def test_lazyframe_input(self):
+    def test_lazyframe_input_raises(self):
         pl = pytest.importorskip("polars")
-        expected = np.arange(6.0).reshape(3, 2)
+        lazy = pl.DataFrame({"a": [1.0, 2.0]}).lazy()
         with pm.Model():
-            x = pm.Data("x", pl.DataFrame(expected).lazy())
-        np.testing.assert_array_equal(x.get_value(), expected)
+            with pytest.raises(TypeError, match="collect"):
+                pm.Data("x", lazy)
+            x = pm.Data("x", [0.0, 0.0])
+            with pytest.raises(TypeError, match="collect"):
+                pm.set_data({"x": lazy})
+            with pytest.raises(TypeError, match="collect"):
+                pm.Normal("y", observed=lazy)
+        np.testing.assert_array_equal(x.get_value(), [0.0, 0.0])
 
     def test_set_data_polars(self):
         pl = pytest.importorskip("polars")
